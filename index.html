@@ -47,6 +47,13 @@ li button{padding:8px 10px;font-size:13px}
 #confete{position:fixed;inset:0;pointer-events:none;z-index:60}
 footer{text-align:center;color:#888;font-size:12px;padding:18px}
 .tom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#resultados{display:grid;gap:10px;margin-top:12px}
+.res{display:flex;gap:12px;align-items:center;background:#000;border:1px solid #333;border-radius:12px;padding:10px;cursor:pointer;text-align:left;width:100%;color:#fff}
+.res img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:#222}
+.res b{display:block;font-size:15px;line-height:1.35}
+.res small{color:#aaa}
+.res .play{background:#f5c542;color:#000;font-weight:900;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;flex:none}
+@media(max-width:520px){.res img{width:96px}}
 .tom output{font-weight:900;color:#f5c542;min-width:110px;text-align:center}
 </style>
 </head>
@@ -54,7 +61,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:18px}
 <header>
   <img src="icon-192.png" alt="MK">
   <div><h1>MK Karaokê</h1><div class="sub">Cante, entre na fila e veja sua nota</div></div>
-  <span class="badge">v2</span>
+  <span class="badge">v3</span>
 </header>
 <main>
   <section class="card">
@@ -64,9 +71,9 @@ footer{text-align:center;color:#888;font-size:12px;padding:18px}
       <button id="btnBuscar">Buscar</button>
     </div>
     <div class="chips" id="cats"></div>
-    <p class="hint">A busca abre os videokês públicos do YouTube. Achou o vídeo? Copie o link dele, cole aqui embaixo e toque em <b>Tocar aqui</b> para cantar dentro do MK Karaokê, sem sair da tela.</p>
+    <p class="hint">Digite a música, a banda ou o estilo e toque em <b>Buscar</b>: os videokês aparecem listados aqui, com capa e nome. Toque num deles e ele <b>abre e toca dentro do MK Karaokê</b>, sem sair da tela.</p><div id="statusBusca" class="hint"></div><div id="resultados"></div>
     <div class="row" style="margin-top:10px">
-      <input id="link" placeholder="Cole o link do vídeo do YouTube">
+      <input id="link" placeholder="Ou cole o link de um vídeo (opcional)">
       <button id="btnTocar">▶ Tocar aqui</button>
       <button class="sec" id="btnFav">★ Favoritar</button>
     </div>
@@ -124,7 +131,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:18px}
     <button class="sec" id="btnInstalar" style="flex:1;display:none">📲 Instalar aplicativo</button>
   </div>
 </main>
-<footer>MK Karaokê v2 • Desenvolvedor: Claudinho Maceió<br>MK Audiovisual — o seu sonho junto com a nossa tecnologia.</footer>
+<footer>MK Karaokê v3 • Desenvolvedor: Claudinho Maceió<br>MK Audiovisual — o seu sonho junto com a nossa tecnologia.</footer>
 
 <div class="modal" id="modalNota"><div class="box">
   <h2 style="text-align:center">Sua nota</h2>
@@ -137,9 +144,9 @@ footer{text-align:center;color:#888;font-size:12px;padding:18px}
   <h2>▶ Aprenda comigo</h2>
   <video src="tutorial.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin-bottom:12px;background:#000"></video>
   <ol>
-    <li><b>Buscar:</b> digite o nome da música ou do artista e toque em Buscar. Os videokês públicos abrem no YouTube.</li>
-    <li><b>Categorias:</b> toque em Sertanejo, Forró, Gospel, Pagode, MPB ou Rock para ver sugestões daquele estilo.</li>
-    <li><b>Tocar aqui:</b> copie o link do vídeo escolhido, cole no campo do link e toque em Tocar aqui para cantar dentro do sistema.</li>
+    <li><b>Buscar:</b> digite o nome da música, da banda ou do estilo e toque em Buscar. Os videokês aparecem listados na tela, com capa e nome.</li>
+    <li><b>Categorias:</b> toque em Sertanejo, Forró, Gospel, Pagode, MPB ou Rock para listar videokês daquele estilo.</li>
+    <li><b>Tocar:</b> toque no videokê da lista e ele abre e toca dentro do sistema, pronto para cantar. Se preferir, também pode colar o link de um vídeo.</li>
     <li><b>Fila de espera:</b> coloque o nome de quem vai cantar e a música. Toque em Chamar o próximo para avançar a fila.</li>
     <li><b>Modo TV:</b> toque em Modo TV e espelhe o celular na televisão para a letra ficar grande para todo mundo.</li>
     <li><b>Nota:</b> ao terminar, toque em Terminar e ver a nota. A nota é uma brincadeira para animar a turma.</li>
@@ -168,15 +175,50 @@ const CATEGORIAS={
 };
 Object.keys(CATEGORIAS).forEach(nome=>{
   const b=document.createElement("button");b.className="chip";b.textContent=nome;
-  b.onclick=()=>{document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));buscar(CATEGORIAS[nome]);};
+  b.onclick=()=>{document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));buscar(CATEGORIAS[nome],nome);};
   $("cats").appendChild(b);
 });
 
-function buscar(termo){
+
+const FONTES_BUSCA=["https://api.piped.private.coffee","https://pipedapi.ducks.party","https://pipedapi.leptons.xyz","https://pipedapi.kavin.rocks"];
+const CURADOS={
+ "Sertanejo":[["tfhwXKd1W_o","Evidências - Chitãozinho e Xororó (Karaokê)"],["By61UBsFUJI","Boate Azul / Página de Amigos / Evidências - Sequência Modão (Karaokê)"]],
+ "Forró":[["NFmY3VhmK4M","Se Não Valorizar - Aviões do Forró (Karaokê)"],["h6uy9jAQppY","Planeta de Cores - Forrozão Tropykália (Karaokê)"],["jaYIH1Taano","Samara - Forró Perfeito (Karaokê)"]],
+ "Gospel":[["eLa3ZALKwJs","Raridade - Anderson Freire (Karaokê)"],["M_dcItkmZeo","Quem é Esse - Julliany Souza (Karaokê)"]],
+ "Pagode":[["zma1UhhVfq0","Melhor Eu Ir - Menos É Mais (Karaokê)"],["Q0Lr4BZLixg","Deixa Acontecer - Revelação (Karaokê)"],["54yc1rchRCI","Telegrama - Exaltasamba (Karaokê)"]],
+ "MPB":[["3yX84VAcjSk","Palpite - Vanessa Rangel (Karaokê)"],["bdDN3oTHRlw","Amado - Vanessa da Mata (Karaokê)"],["cFXEu7FkShM","Codinome Beija-flor - Cazuza (Karaokê)"]],
+ "Rock":[["TDsQiQuxo_o","Primeiros Erros - Capital Inicial (Karaokê)"],["u78clbTUWW4","Bete Balanço - Barão Vermelho (Karaokê)"]]
+};
+let resultadosAtuais=[];
+function listarResultados(lista,aviso){
+  resultadosAtuais=lista;
+  $("statusBusca").textContent=aviso||(lista.length?lista.length+" videokê(s) encontrado(s). Toque em um para cantar aqui dentro.":"Nenhum videokê encontrado. Tente outro nome.");
+  $("resultados").innerHTML=lista.map((v,i)=>`<button class="res" data-res="${i}"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""><span class="grow" style="flex:1;min-width:0"><b>${esc(v.titulo)}</b><small>${esc(v.canal||"Videokê")}</small></span><span class="play">▶</span></button>`).join("");
+  document.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>{
+    const v=resultadosAtuais[+b.dataset.res];if(!v)return;
+    $("link").value="https://www.youtube.com/watch?v="+v.id;
+    if(tocar(v.id)){$("agora").textContent="🎤 "+v.titulo;$("tv").scrollIntoView({behavior:"smooth",block:"start"});}
+  });
+}
+async function buscar(termo,categoria){
   const t=(termo||$("busca").value).trim();
-  if(!t){alert("Digite o nome da música ou do artista.");return}
-  const q=encodeURIComponent("karaokê "+t.replace(/^karaokê\s+/i,""));
-  window.open("https://www.youtube.com/results?search_query="+q,"_blank","noopener");
+  if(!t){alert("Digite o nome da música, da banda ou do estilo.");return}
+  $("statusBusca").textContent="🔎 Procurando videokês de “"+t+"”…";
+  $("resultados").innerHTML="";
+  const q="karaokê "+t.replace(/^karaokê\s+/i,"");
+  for(const fonte of FONTES_BUSCA){
+    try{
+      const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),9000);
+      const r=await fetch(fonte+"/search?q="+encodeURIComponent(q)+"&filter=videos",{signal:ctl.signal});
+      clearTimeout(timer);
+      if(!r.ok)continue;
+      const d=await r.json();
+      const lista=(d.items||[]).filter(i=>i.type==="stream"||i.url).map(i=>({id:(String(i.url).match(/v=([\w-]{6,})/)||[])[1],titulo:i.title||"Videokê",canal:i.uploaderName||""})).filter(v=>v.id).slice(0,20);
+      if(lista.length){listarResultados(lista);return}
+    }catch(e){/* tenta a próxima fonte */}
+  }
+  const reserva=(categoria&&CURADOS[categoria])||Object.values(CURADOS).flat();
+  listarResultados(reserva.map(([id,titulo])=>({id,titulo,canal:"Sugestões do MK Karaokê"})),"A busca ao vivo não respondeu agora. Toque numa sugestão abaixo para cantar aqui dentro, ou tente buscar de novo.");
 }
 $("btnBuscar").onclick=()=>buscar();
 $("busca").addEventListener("keydown",e=>{if(e.key==="Enter")buscar()});
@@ -206,7 +248,8 @@ function cantarDaFila(i){
   const f=fila[i];if(!f)return;
   cantorAtual=f.cantor;
   $("agora").textContent="🎤 Agora: "+f.cantor+" — "+f.musica;
-  buscar(f.musica);
+  $("busca").value=f.musica;buscar(f.musica);
+  document.querySelector("main").scrollIntoView({behavior:"smooth"});
 }
 $("btnFila").onclick=()=>{
   const cantor=$("cantor").value.trim(),musica=$("musica").value.trim();
@@ -219,7 +262,8 @@ $("btnProximo").onclick=()=>{
   const f=fila.shift();gravar("mk-karaoke-fila",fila);desenharFila();
   cantorAtual=f.cantor;
   $("agora").textContent="🎤 Agora: "+f.cantor+" — "+f.musica;
-  buscar(f.musica);
+  $("busca").value=f.musica;buscar(f.musica);
+  document.querySelector("main").scrollIntoView({behavior:"smooth"});
 };
 desenharFila();
 
