@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>MK Karaokê</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #333;background:linear-gradient(180deg,#1a1400,#000)}
+header img{width:48px;height:48px;border-radius:12px}
+h1{font-size:22px;color:#f5c542}
+.sub{font-size:12px;color:#bbb}
+.badge{background:#f5c542;color:#000;font-weight:800;border-radius:999px;padding:2px 10px;font-size:12px;margin-left:auto}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:#111;border:1px solid #333;border-radius:16px;padding:16px}
+.card h2{color:#f5c542;font-size:17px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:140px;background:#000;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;font-size:16px}
+button{background:#f5c542;color:#000;border:0;border-radius:10px;padding:12px 16px;font-weight:800;font-size:15px;cursor:pointer}
+button.sec{background:#222;color:#f5c542;border:1px solid #f5c542}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:#1c1c1c;color:#fff;border:1px solid #444;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
+.chip.on{background:#f5c542;color:#000;font-weight:800}
+.player{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid #333}
+.player iframe{width:100%;height:100%;border:0}
+.hint{font-size:13px;color:#aaa;margin-top:8px;line-height:1.5}
+ul{list-style:none;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:10px;background:#000;border:1px solid #333;border-radius:10px;padding:10px 12px}
+li .n{background:#f5c542;color:#000;font-weight:900;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;flex:none}
+li .grow{flex:1;min-width:0}
+li small{color:#aaa;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li button{padding:8px 10px;font-size:13px}
+#tv:fullscreen{background:#000;padding:24px;display:flex;flex-direction:column;justify-content:center}
+#tv:fullscreen .player{flex:1}
+#agora{font-size:20px;font-weight:800;color:#f5c542;text-align:center;padding:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;padding:16px;z-index:50}
+.modal.open{display:grid}
+.modal .box{background:#111;border:1px solid #f5c542;border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:20px;line-height:1.6}
+.modal h2{color:#f5c542;margin-bottom:10px}
+.modal ol{margin-left:20px;display:grid;gap:8px}
+#nota{font-size:72px;font-weight:900;color:#f5c542;text-align:center}
+#confete{position:fixed;inset:0;pointer-events:none;z-index:60}
+footer{text-align:center;color:#888;font-size:12px;padding:18px}
+.tom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tom output{font-weight:900;color:#f5c542;min-width:110px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="MK">
+  <div><h1>MK Karaokê</h1><div class="sub">Cante, entre na fila e veja sua nota</div></div>
+  <span class="badge">v1</span>
+</header>
+<main>
+  <section class="card">
+    <h2>🔎 Buscar videokê</h2>
+    <div class="row">
+      <input id="busca" placeholder="Nome da música ou do artista" autocomplete="off">
+      <button id="btnBuscar">Buscar</button>
+    </div>
+    <div class="chips" id="cats"></div>
+    <p class="hint">A busca abre os videokês públicos do YouTube. Achou o vídeo? Copie o link dele, cole aqui embaixo e toque em <b>Tocar aqui</b> para cantar dentro do MK Karaokê, sem sair da tela.</p>
+    <div class="row" style="margin-top:10px">
+      <input id="link" placeholder="Cole o link do vídeo do YouTube">
+      <button id="btnTocar">▶ Tocar aqui</button>
+      <button class="sec" id="btnFav">★ Favoritar</button>
+    </div>
+  </section>
+
+  <section class="card" id="tv">
+    <div id="agora">🎤 Pronto para cantar</div>
+    <div class="player"><iframe id="player" title="Videokê" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnTV">📺 Modo TV</button>
+      <button id="btnNota">🏆 Terminar e ver a nota</button>
+      <button class="sec" id="btnProximo">⏭ Chamar o próximo da fila</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🎶 Fila de espera</h2>
+    <div class="row">
+      <input id="cantor" placeholder="Nome de quem vai cantar">
+      <input id="musica" placeholder="Música">
+      <button id="btnFila">Entrar na fila</button>
+    </div>
+    <ul id="fila" style="margin-top:12px"></ul>
+    <p class="hint" id="filaVazia">A fila está vazia. Coloque o nome e a música para começar.</p>
+  </section>
+
+  <section class="card">
+    <h2>🎚 Ajuste de tom</h2>
+    <p class="hint">Vídeo do YouTube não deixa mudar o tom por fora — isso é trava do próprio YouTube. Para ajustar o tom de verdade, use um arquivo de áudio seu (playback baixado no aparelho): escolha o arquivo e suba ou desça o tom aqui.</p>
+    <div class="row" style="margin-top:10px"><input type="file" id="arquivo" accept="audio/*"></div>
+    <div class="tom" style="margin-top:12px">
+      <button class="sec" id="tomMenos">− Tom</button>
+      <output id="tomValor">0</output>
+      <button class="sec" id="tomMais">+ Tom</button>
+      <button id="btnAudio">▶ Tocar arquivo</button>
+      <button class="sec" id="btnPararAudio">⏹ Parar</button>
+    </div>
+    <p class="hint">Cada passo é meio-tom. Ao mudar o tom do arquivo, a velocidade muda junto um pouquinho — é o limite desta versão.</p>
+  </section>
+
+  <section class="card">
+    <h2>★ Favoritos</h2>
+    <ul id="favoritos"></ul>
+    <p class="hint" id="favVazio">Nenhum favorito ainda. Favorite um videokê para ele ficar guardado neste aparelho.</p>
+  </section>
+
+  <section class="card">
+    <h2>🏅 Últimas notas</h2>
+    <ul id="ranking"></ul>
+    <p class="hint" id="rankVazio">Nenhuma nota ainda. Termine uma música e toque em “Terminar e ver a nota”.</p>
+  </section>
+
+  <div class="row">
+    <button class="sec" id="btnTutorial" style="flex:1">▶ Aprenda comigo</button>
+    <button class="sec" id="btnInstalar" style="flex:1;display:none">📲 Instalar aplicativo</button>
+  </div>
+</main>
+<footer>MK Karaokê v1 • Desenvolvedor: Claudinho Maceió<br>MK Audiovisual — o seu sonho junto com a nossa tecnologia.</footer>
+
+<div class="modal" id="modalNota"><div class="box">
+  <h2 style="text-align:center">Sua nota</h2>
+  <div id="nota">0</div>
+  <p id="notaTexto" style="text-align:center"></p>
+  <button id="fecharNota" style="width:100%;margin-top:14px">Continuar</button>
+</div></div>
+
+<div class="modal" id="modalTutorial"><div class="box">
+  <h2>▶ Aprenda comigo</h2>
+  <ol>
+    <li><b>Buscar:</b> digite o nome da música ou do artista e toque em Buscar. Os videokês públicos abrem no YouTube.</li>
+    <li><b>Categorias:</b> toque em Sertanejo, Forró, Gospel, Pagode, MPB ou Rock para ver sugestões daquele estilo.</li>
+    <li><b>Tocar aqui:</b> copie o link do vídeo escolhido, cole no campo do link e toque em Tocar aqui para cantar dentro do sistema.</li>
+    <li><b>Fila de espera:</b> coloque o nome de quem vai cantar e a música. Toque em Chamar o próximo para avançar a fila.</li>
+    <li><b>Modo TV:</b> toque em Modo TV e espelhe o celular na televisão para a letra ficar grande para todo mundo.</li>
+    <li><b>Nota:</b> ao terminar, toque em Terminar e ver a nota. A nota é uma brincadeira para animar a turma.</li>
+    <li><b>Tom:</b> no vídeo do YouTube o tom não muda por fora. Com um arquivo de áudio seu, use os botões de tom nesta tela.</li>
+    <li><b>Favoritos:</b> toque na estrela para guardar o videokê neste aparelho e abrir depois com um toque.</li>
+  </ol>
+  <button id="fecharTutorial" style="width:100%;margin-top:14px">Entendi</button>
+</div></div>
+<canvas id="confete"></canvas>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ler=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const gravar=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let cantorAtual="";
+
+const CATEGORIAS={
+ "Sertanejo":"sertanejo modão",
+ "Forró":"forró",
+ "Gospel":"gospel louvor",
+ "Pagode":"pagode",
+ "MPB":"MPB clássicos",
+ "Rock":"rock nacional"
+};
+Object.keys(CATEGORIAS).forEach(nome=>{
+  const b=document.createElement("button");b.className="chip";b.textContent=nome;
+  b.onclick=()=>{document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));buscar(CATEGORIAS[nome]);};
+  $("cats").appendChild(b);
+});
+
+function buscar(termo){
+  const t=(termo||$("busca").value).trim();
+  if(!t){alert("Digite o nome da música ou do artista.");return}
+  const q=encodeURIComponent("karaokê "+t.replace(/^karaokê\s+/i,""));
+  window.open("https://www.youtube.com/results?search_query="+q,"_blank","noopener");
+}
+$("btnBuscar").onclick=()=>buscar();
+$("busca").addEventListener("keydown",e=>{if(e.key==="Enter")buscar()});
+
+function idDoLink(url){
+  const m=String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/);
+  return m?m[1]:(/^[\w-]{11}$/.test(String(url).trim())?String(url).trim():"");
+}
+let videoAtual="";
+function tocar(url){
+  const id=idDoLink(url);
+  if(!id){alert("Cole um link válido de vídeo do YouTube.");return false}
+  videoAtual=url;
+  $("player").src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&rel=0";
+  return true;
+}
+$("btnTocar").onclick=()=>{if(tocar($("link").value))$("agora").textContent="🎤 Cantando agora"};
+
+let fila=ler("mk-karaoke-fila",[]);
+function desenharFila(){
+  $("fila").innerHTML=fila.map((f,i)=>`<li><span class="n">${i+1}</span><span class="grow"><b>${esc(f.cantor)}</b><small>${esc(f.musica)}</small></span><button data-cantar="${i}">🎤 Cantar</button><button class="sec" data-sair="${i}">Sair</button></li>`).join("");
+  $("filaVazia").style.display=fila.length?"none":"block";
+  document.querySelectorAll("[data-sair]").forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.sair,1);gravar("mk-karaoke-fila",fila);desenharFila()});
+  document.querySelectorAll("[data-cantar]").forEach(b=>b.onclick=()=>cantarDaFila(+b.dataset.cantar));
+}
+function cantarDaFila(i){
+  const f=fila[i];if(!f)return;
+  cantorAtual=f.cantor;
+  $("agora").textContent="🎤 Agora: "+f.cantor+" — "+f.musica;
+  buscar(f.musica);
+}
+$("btnFila").onclick=()=>{
+  const cantor=$("cantor").value.trim(),musica=$("musica").value.trim();
+  if(!cantor||!musica){alert("Coloque o nome de quem vai cantar e a música.");return}
+  fila.push({cantor,musica});gravar("mk-karaoke-fila",fila);
+  $("cantor").value="";$("musica").value="";desenharFila();
+};
+$("btnProximo").onclick=()=>{
+  if(!fila.length){alert("A fila está vazia.");return}
+  const f=fila.shift();gravar("mk-karaoke-fila",fila);desenharFila();
+  cantorAtual=f.cantor;
+  $("agora").textContent="🎤 Agora: "+f.cantor+" — "+f.musica;
+  buscar(f.musica);
+};
+desenharFila();
+
+let ranking=ler("mk-karaoke-ranking",[]);
+function desenharRanking(){
+  $("ranking").innerHTML=ranking.slice(0,10).map((r,i)=>`<li><span class="n">${i+1}</span><span class="grow"><b>${esc(r.cantor||"Cantor")}</b><small>${esc(r.data)}</small></span><b style="color:#f5c542;font-size:20px">${r.nota}</b></li>`).join("");
+  $("rankVazio").style.display=ranking.length?"none":"block";
+}
+desenharRanking();
+function confete(){
+  const c=$("confete"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const ps=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.4,v:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*Math.PI,cor:["#f5c542","#ffffff","#ff5c8a","#4dd0e1"][Math.floor(Math.random()*4)]}));
+  const t0=performance.now();
+  (function passo(t){x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.y+=p.v;p.r+=.05;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.cor;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+    if(t-t0<3200)requestAnimationFrame(passo);else x.clearRect(0,0,c.width,c.height);})(t0);
+}
+$("btnNota").onclick=()=>{
+  const nota=Math.min(100,Math.round(62+Math.pow(Math.random(),0.55)*38));
+  $("nota").textContent=nota;
+  $("notaTexto").textContent=nota>=95?"🌟 Espetacular! A turma foi ao delírio!":nota>=88?"🎉 Muito bem! Cantou bonito demais!":nota>=78?"👏 Boa! Aplausos para você!":"🎤 Valeu a coragem! Na próxima vai melhor!";
+  $("modalNota").classList.add("open");confete();
+  ranking.unshift({cantor:cantorAtual||"Cantor",nota,data:new Date().toLocaleString("pt-BR")});
+  ranking=ranking.slice(0,30);gravar("mk-karaoke-ranking",ranking);desenharRanking();
+};
+$("fecharNota").onclick=()=>$("modalNota").classList.remove("open");
+
+$("btnTV").onclick=async()=>{
+  const el=$("tv");
+  try{await (el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen())}
+  catch(e){alert("Este aparelho não liberou a tela cheia. Espelhe o celular na TV e vire o aparelho deitado.")}
+};
+
+let favoritos=ler("mk-karaoke-favoritos",[]);
+function desenharFavoritos(){
+  $("favoritos").innerHTML=favoritos.map((f,i)=>`<li><span class="n">★</span><span class="grow"><b>${esc(f.nome)}</b><small>${esc(f.link)}</small></span><button data-abrir="${i}">▶ Abrir</button><button class="sec" data-apagar="${i}">Apagar</button></li>`).join("");
+  $("favVazio").style.display=favoritos.length?"none":"block";
+  document.querySelectorAll("[data-abrir]").forEach(b=>b.onclick=()=>{const f=favoritos[+b.dataset.abrir];$("link").value=f.link;if(tocar(f.link))$("agora").textContent="🎤 "+f.nome});
+  document.querySelectorAll("[data-apagar]").forEach(b=>b.onclick=()=>{favoritos.splice(+b.dataset.apagar,1);gravar("mk-karaoke-favoritos",favoritos);desenharFavoritos()});
+}
+$("btnFav").onclick=()=>{
+  const link=$("link").value.trim()||videoAtual;
+  if(!idDoLink(link)){alert("Cole primeiro o link do videokê para favoritar.");return}
+  const nome=($("busca").value.trim()||$("musica").value.trim()||"Videokê favorito");
+  favoritos.unshift({nome,link});favoritos=favoritos.slice(0,100);
+  gravar("mk-karaoke-favoritos",favoritos);desenharFavoritos();alert("★ Guardado nos favoritos deste aparelho.");
+};
+desenharFavoritos();
+
+let ctx=null,fonte=null,semitons=0;
+function mostrarTom(){$("tomValor").textContent=(semitons>0?"+":"")+semitons+" meio-tom(ns)"}
+function aplicarTom(){if(fonte)fonte.playbackRate.value=Math.pow(2,semitons/12)}
+$("tomMais").onclick=()=>{semitons=Math.min(6,semitons+1);mostrarTom();aplicarTom()};
+$("tomMenos").onclick=()=>{semitons=Math.max(-6,semitons-1);mostrarTom();aplicarTom()};
+function pararAudio(){if(fonte){try{fonte.stop()}catch(e){} try{fonte.disconnect()}catch(e){} fonte=null}}
+$("btnAudio").onclick=async()=>{
+  const arq=$("arquivo").files[0];
+  if(!arq){alert("Escolha primeiro um arquivo de áudio seu.");return}
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==="suspended")await ctx.resume();
+  pararAudio();
+  const buffer=await ctx.decodeAudioData(await arq.arrayBuffer());
+  fonte=ctx.createBufferSource();fonte.buffer=buffer;aplicarTom();
+  fonte.connect(ctx.destination);fonte.start();
+};
+$("btnPararAudio").onclick=pararAudio;
+mostrarTom();
+
+$("btnTutorial").onclick=()=>$("modalTutorial").classList.add("open");
+$("fecharTutorial").onclick=()=>$("modalTutorial").classList.remove("open");
+let promptInstalar=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptInstalar=e;$("btnInstalar").style.display="block"});
+$("btnInstalar").onclick=async()=>{if(promptInstalar){promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$("btnInstalar").style.display="none"}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
